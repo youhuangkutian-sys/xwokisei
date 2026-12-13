@@ -1,1 +1,38 @@
+name: unlock
 
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'How many minutes to unlock'
+        required: true
+        default: '30'
+        type: choice
+        options:
+          - '5'
+          - '15'
+          - '30'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unlock
+  cancel-in-progress: false
+
+jobs:
+  unlock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write unlock expiry
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          echo $(( $(date +%s) + MINUTES * 60 )) > unlock.txt
+          git config user.name "unlock-bot"
+          git config user.email "unlock-bot@users.noreply.github.com"
+          git add unlock.txt
+          git commit -m "unlock ${MINUTES}m"
+          git push
